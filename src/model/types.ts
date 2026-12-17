@@ -232,6 +232,7 @@ export interface Token {
   offsetX?: number;
   offsetY?: number;
   kode?: string;
+  symbolOverlay?: string;
   teks?: string;
   catatan?: string;
   ditandaiMerah?: boolean;

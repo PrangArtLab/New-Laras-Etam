@@ -350,6 +350,14 @@ function TokenRender({
     return <span className="text-[#94A3B8] dark:text-[#6B6257] select-none">·</span>;
   }
 
+  const symbolOverlayText = token.symbolOverlay
+    ? token.symbolOverlay === 'ULANG-BUKA'
+      ? '['
+      : token.symbolOverlay === 'ULANG-TUTUP'
+      ? ']'
+      : KOLOTOMIK_BADGES[token.symbolOverlay] || token.symbolOverlay
+    : null;
+
   const resolvedCustomGlyph = token.customGlyph
     ? resolveCustomGlyph(token.customGlyph, customPacks, score)
     : null;
@@ -435,6 +443,11 @@ function TokenRender({
             : ''
         }`}
       >
+        {symbolOverlayText && (
+          <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[10px] font-bold text-[#8f6505] dark:text-[#f3d06b] pointer-events-none whitespace-nowrap z-10 bg-white/90 dark:bg-[#091224]/90 px-0.5 rounded">
+            {symbolOverlayText}
+          </span>
+        )}
         {kolLabels.length > 0 && (
           <span className="text-[9px] font-mono-tabular text-[#18181B] dark:text-[#d4af37] -mb-0.5">
             {kolLabels.join('')}
@@ -664,6 +677,11 @@ function TokenRender({
         }}
         data-raw-token={raw}
       >
+        {symbolOverlayText && (
+          <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[10px] font-bold text-[#8f6505] dark:text-[#f3d06b] pointer-events-none whitespace-nowrap z-10 bg-white/90 dark:bg-[#091224]/90 px-0.5 rounded">
+            {symbolOverlayText}
+          </span>
+        )}
         {kepExprBadge && (
           <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 font-sans text-[9px] font-bold leading-none pointer-events-none">
             {kepExprBadge}
@@ -719,6 +737,11 @@ function TokenRender({
       }`}
       data-raw-token={raw}
     >
+      {symbolOverlayText && (
+        <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[10px] font-bold text-[#8f6505] dark:text-[#f3d06b] pointer-events-none whitespace-nowrap z-10 bg-white/90 dark:bg-[#091224]/90 px-0.5 rounded">
+          {symbolOverlayText}
+        </span>
+      )}
       {kepExprBadge && (
         <span className="text-[9px] font-bold leading-none -mt-1 mb-0.5 pointer-events-none">
           {kepExprBadge}

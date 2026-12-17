@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus, Sparkles, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GripVertical, Plus, Sparkles, Star } from 'lucide-react';
 import {
   CustomNotationPack,
   DynamicMarking,
@@ -83,6 +83,9 @@ interface PaletteSidebarProps {
   activeGatraTempo?: number;
   currentScoreTempo?: number;
   onSetActiveGatraTempo?: (bpm?: number) => void;
+  onDragStart?: (e: React.PointerEvent) => void;
+  onPointerMove?: (e: React.PointerEvent) => void;
+  onPointerUp?: (e: React.PointerEvent) => void;
 }
 
 const PITCH_DEGREES: Array<1 | 2 | 3 | 4 | 5 | 6 | 7> = [1, 2, 3, 4, 5, 6, 7];
@@ -157,6 +160,9 @@ export function PaletteSidebar({
   activeGatraTempo,
   currentScoreTempo,
   onSetActiveGatraTempo,
+  onDragStart,
+  onPointerMove,
+  onPointerUp,
 }: PaletteSidebarProps) {
   const isAngkaMode = modeInput === 'angka';
   const showPathetControl = !isAngkaMode && !hidePathet;
@@ -222,12 +228,19 @@ export function PaletteSidebar({
 
   return (
     <aside
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
       className={`no-print ${
         isDrawer ? 'w-full h-full' : 'w-64 border-r border-[#cbd5e6] dark:border-[#1f355e]'
-      } bg-white dark:bg-[#091224] flex flex-col overflow-y-auto shrink-0 text-xs`}
+      } bg-white dark:bg-[#091224] flex flex-col overflow-y-auto shrink-0 text-xs shadow-lg`}
     >
-      <div className="sticky top-0 z-10 px-3.5 py-2.5 border-b border-[#cbd5e6] dark:border-[#1f355e] bg-white/95 dark:bg-[#091224]/95 backdrop-blur flex items-center justify-between">
-        <span className="font-semibold text-xs text-[#0f172a] dark:text-[#f3d06b]">
+      <div
+        onPointerDown={onDragStart}
+        className="sticky top-0 z-10 px-3.5 py-2.5 border-b border-[#cbd5e6] dark:border-[#1f355e] bg-white/95 dark:bg-[#091224]/95 backdrop-blur flex items-center justify-between cursor-grab active:cursor-grabbing select-none"
+        title="Seret untuk memindahkan palet"
+      >
+        <span className="font-semibold text-xs text-[#0f172a] dark:text-[#f3d06b] inline-flex items-center gap-1.5">
+          <GripVertical className="w-3.5 h-3.5 text-[#94A3B8]" />
           {isAngkaMode ? 'Palet Not Angka' : 'Palet Kepatihan'}
         </span>
         <button

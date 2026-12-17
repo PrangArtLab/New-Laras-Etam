@@ -1184,13 +1184,17 @@ export function editorReducer(
       const nextScore = cloneScore(state.score);
       const cell = getCellAtMut(nextScore, state.activeCell);
       if (!cell) return state;
-      cell.lapisan[state.activeLayer] = { tipe: 'penanda', kode: action.kode };
-      const nextActive = getNextCellAddress(nextScore, state.activeCell, true);
+      const existing = cell.lapisan[state.activeLayer];
+      if (existing) {
+        existing.symbolOverlay = existing.symbolOverlay === action.kode ? undefined : action.kode;
+      } else {
+        cell.lapisan[state.activeLayer] = { tipe: 'sela', symbolOverlay: action.kode };
+      }
       return pushHistory(
         state,
         nextScore,
         `Tulis penanda ${action.kode}`,
-        nextActive,
+        state.activeCell,
         {
           selectionAnchor: null,
           explicitSelection: [],

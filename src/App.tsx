@@ -379,6 +379,9 @@ export default function App() {
 
   // Workspace UI
   const [paletteCollapsed, setPaletteCollapsed] = useState(false);
+  const [palettePos, setPalettePos] = useState<{ x: number; y: number } | null>(null);
+  const [isDraggingPalette, setIsDraggingPalette] = useState(false);
+  const paletteDragStartRef = useRef<{ x: number; y: number; startX: number; startY: number }>({ x: 0, y: 0, startX: 0, startY: 0 });
   const [keypadLayout, setKeypadLayout] = useState<KeypadLayoutId>('nada');
   const [lockedDuration, setLockedDuration] = useState<FloatingLockedDuration>('none');
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -3632,11 +3635,52 @@ export default function App() {
           {/* Ruang Kerja Utama: Palet Kiri + Kanvas Tengah + Inspektor Kanan */}
           <div className="flex-1 flex min-h-0 overflow-hidden">
             {!focusMode && !readOnlyShare && (
-              <div className="hidden lg:flex">
+              <div
+                className="hidden lg:block"
+                style={
+                  palettePos
+                    ? {
+                        position: 'absolute',
+                        left: `${palettePos.x}px`,
+                        top: `${palettePos.y}px`,
+                        zIndex: 40,
+                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.25)',
+                        borderRadius: '0.5rem',
+                        maxHeight: '85vh',
+                      }
+                    : undefined
+                }
+              >
                 <PaletteSidebar
                   {...paletteSharedProps}
                   collapsed={paletteCollapsed}
                   onToggleCollapse={() => setPaletteCollapsed((v) => !v)}
+                  onDragStart={(e) => {
+                    if ((e.target as HTMLElement).closest('button')) return;
+                    setIsDraggingPalette(true);
+                    paletteDragStartRef.current = {
+                      x: e.clientX,
+                      y: e.clientY,
+                      startX: palettePos?.x ?? 16,
+                      startY: palettePos?.y ?? 80,
+                    };
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!isDraggingPalette) return;
+                    const dx = e.clientX - paletteDragStartRef.current.x;
+                    const dy = e.clientY - paletteDragStartRef.current.y;
+                    setPalettePos({
+                      x: Math.max(0, Math.min(window.innerWidth - 200, paletteDragStartRef.current.startX + dx)),
+                      y: Math.max(0, Math.min(window.innerHeight - 200, paletteDragStartRef.current.startY + dy)),
+                    });
+                  }}
+                  onPointerUp={(e) => {
+                    setIsDraggingPalette(false);
+                    try {
+                      e.currentTarget.releasePointerCapture(e.pointerId);
+                    } catch {}
+                  }}
                 />
               </div>
             )}
