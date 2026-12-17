@@ -83,6 +83,8 @@ interface PaletteSidebarProps {
   activeGatraTempo?: number;
   currentScoreTempo?: number;
   onSetActiveGatraTempo?: (bpm?: number) => void;
+  isFloating?: boolean;
+  onResetPosition?: () => void;
   onDragStart?: (e: React.PointerEvent) => void;
   onPointerMove?: (e: React.PointerEvent) => void;
   onPointerUp?: (e: React.PointerEvent) => void;
@@ -160,6 +162,8 @@ export function PaletteSidebar({
   activeGatraTempo,
   currentScoreTempo,
   onSetActiveGatraTempo,
+  isFloating = false,
+  onResetPosition,
   onDragStart,
   onPointerMove,
   onPointerUp,
@@ -236,21 +240,43 @@ export function PaletteSidebar({
     >
       <div
         onPointerDown={onDragStart}
-        className="sticky top-0 z-10 px-3.5 py-2.5 border-b border-[#cbd5e6] dark:border-[#1f355e] bg-white/95 dark:bg-[#091224]/95 backdrop-blur flex items-center justify-between cursor-grab active:cursor-grabbing select-none"
-        title="Seret untuk memindahkan palet"
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        className="sticky top-0 z-10 px-3 py-2 border-b border-[#cbd5e6] dark:border-[#1f355e] bg-white/95 dark:bg-[#091224]/95 backdrop-blur flex items-center justify-between cursor-grab active:cursor-grabbing select-none touch-none"
+        title="Seret palet ke mana saja di layar (klik dua kali untuk me-reset)"
+        onDoubleClick={onResetPosition}
       >
-        <span className="font-semibold text-xs text-[#0f172a] dark:text-[#f3d06b] inline-flex items-center gap-1.5">
-          <GripVertical className="w-3.5 h-3.5 text-[#94A3B8]" />
+        <span className="font-semibold text-xs text-[#0f172a] dark:text-[#f3d06b] inline-flex items-center gap-1.5 pointer-events-none">
+          <GripVertical className="w-3.5 h-3.5 text-[#b48612] dark:text-[#f3d06b]" />
           {isAngkaMode ? 'Palet Not Angka' : 'Palet Kepatihan'}
         </span>
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          aria-label={isDrawer ? 'Tutup palet' : 'Ciutkan palet'}
-          className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-[#e2e8f4] dark:hover:bg-[#17294d]"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {isFloating && onResetPosition && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onResetPosition();
+              }}
+              aria-label="Pasang kembali ke samping"
+              title="Pasang kembali ke sidebar (Dock)"
+              className="h-6 px-1.5 text-[10px] font-medium rounded border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37]"
+            >
+              Dock
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleCollapse();
+            }}
+            aria-label={isDrawer ? 'Tutup palet' : 'Ciutkan palet'}
+            className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-lg hover:bg-[#e2e8f4] dark:hover:bg-[#17294d]"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Sistem Nada / Laras / Pathet / Irama */}

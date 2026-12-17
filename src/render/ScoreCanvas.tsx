@@ -130,15 +130,15 @@ interface ScoreCanvasProps {
 }
 
 const KOLOTOMIK_BADGES: Record<string, string> = {
-  N: '⌒',
-  P: '▽',
+  N: '^',
+  P: 'v',
   G: '◯',
-  '=': '≍',
-  '-': 'ˉ',
+  '=': '+',
+  '-': '-',
   S0: ')',
   S9: '(',
   SG: '◎',
-  SJ: '+',
+  SJ: '~+',
   KM: '>',
   KD: '<',
   CAPING: '^',
@@ -147,6 +147,18 @@ const KOLOTOMIK_BADGES: Record<string, string> = {
   X: '_',
   '`': '~',
   ',': ',',
+  F: 'swk',
+  S: 's',
+  A: 'a',
+  O: 'o',
+  D: 'd',
+  H: 'h',
+  I: 'i',
+  MENUJU: '⇒',
+  ALT: '⇘',
+  GETER: '~',
+  'ULANG-BUKA': '[',
+  'ULANG-TUTUP': ']',
 };
 
 function isGatraEmptyOrRest(g: Gatra): boolean {
@@ -164,7 +176,14 @@ function isTrackCompletelyEmpty(ins: InstrumentTrack): boolean {
 
 function getSubdivisionBeamLevel(token: Token | null | undefined): 0 | 1 | 2 | 3 {
   if (!token) return 0;
-  if (token.tipe !== 'nada' && token.tipe !== 'sela' && token.tipe !== 'perpanjangan') return 0;
+  if (
+    token.tipe !== 'nada' &&
+    token.tipe !== 'sela' &&
+    token.tipe !== 'perpanjangan' &&
+    token.tipe !== 'kendhang'
+  ) {
+    return 0;
+  }
   const mods = token.mod ?? [];
   if (mods.includes('L')) return 3;
   if (mods.includes('K') || mods.includes('U2')) return 2;
@@ -400,6 +419,7 @@ function TokenRender({
         ? 'text-[23px]'
         : 'text-[19px]';
 
+    const hasGong = mods.includes('G') || token.symbolOverlay === 'G';
     const baseLabel =
       token.isStandaloneDot
         ? '•'
@@ -413,6 +433,8 @@ function TokenRender({
           : token.kode === 'ULANG-TUTUP'
           ? ':|'
           : token.kode ?? ''
+        : token.tipe === 'kendhang'
+        ? getKendhangFontChar(token.kode ?? '')
         : String(token.derajat ?? 1);
 
     const pitchTitle =
@@ -559,6 +581,10 @@ function TokenRender({
             ))}
             <span
               className={`relative inline-flex items-center justify-center ${
+                hasGong
+                  ? 'border-2 border-current rounded-full px-1.5 py-0.5 -my-0.5'
+                  : ''
+              } ${
                 hasUnder2
                   ? 'border-b-[3px] border-double border-current pb-0.5'
                   : hasUnder1
@@ -727,7 +753,8 @@ function TokenRender({
   }
 
   // Fallback tipografi bersih sebelum berkas .ttf Kridhamardawa diunggah
-  const kolMarks = mods.filter((m) => KOLOTOMIK_BADGES[m]);
+  const hasGong = mods.includes('G') || token.symbolOverlay === 'G';
+  const kolMarks = mods.filter((m) => m !== 'G' && KOLOTOMIK_BADGES[m]);
   const hargaLine = mods.includes('L') ? 3 : mods.includes('K') ? 2 : mods.includes('J') ? 1 : 0;
 
   return (
@@ -765,7 +792,13 @@ function TokenRender({
           ))}
         </span>
       )}
-      <span className="relative inline-flex items-center text-[19px] font-semibold tracking-tight px-0.5">
+      <span
+        className={`relative inline-flex items-center text-[19px] font-semibold tracking-tight px-0.5 ${
+          hasGong
+            ? 'border-2 border-current rounded-full px-1.5 py-0.5 -my-0.5'
+            : ''
+        }`}
+      >
         {token.glissando && (
           <span className="text-[12px] text-[#18181B] dark:text-[#d4af37] mr-0.5 pointer-events-none">
             ⁄
@@ -785,6 +818,8 @@ function TokenRender({
             : token.kode === 'ALT'
             ? '⇘'
             : token.kode
+          : token.tipe === 'kendhang'
+          ? getKendhangFontChar(token.kode ?? '')
           : tokenToAngkaText(token)}
         {token.kromatik && (
           <svg
@@ -1796,7 +1831,13 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                       Math.abs(beats - expectedBeats) > 0.01;
 
                                     const showBeamOverlay =
-                                      effectiveNotasi === 'angka' || effectiveNotasi === 'ganda';
+                                      effectiveNotasi === 'angka' ||
+                                      effectiveNotasi === 'ganda' ||
+                                      gtr.sel.some(
+                                        (c) =>
+                                          getSubdivisionBeamLevel(c.lapisan?.[1]) > 0 ||
+                                          getSubdivisionBeamLevel(c.lapisan?.[2]) > 0
+                                      );
                                     const showChordLane =
                                       effectiveNotasi !== 'kepatihan' ||
                                       gtr.sel.some((c) => Boolean(c.simbolAkor));
@@ -2060,13 +2101,27 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                         }
                                       >
                                         {gtr.garisBirama === 'ulang_buka' && (
-                                          <span className="absolute -left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#0F172A] dark:text-[#f1f5fb] bg-white dark:bg-[#091224] px-0.5 select-none">
-                                            |:
+                                          <span
+                                            className="absolute -left-2.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0F172A] dark:text-[#f1f5fb] select-none flex items-center leading-none z-10 bg-white/95 dark:bg-[#091224]/95 px-0.5 py-1 rounded shadow-xs"
+                                            title="Tanda pengulangan buka (||:)"
+                                          >
+                                            <span className="border-r-[2.5px] border-l-[1.5px] border-current h-6 mr-1 inline-block" />
+                                            <span className="flex flex-col text-[8px] leading-[8px] font-black">
+                                              <span>•</span>
+                                              <span>•</span>
+                                            </span>
                                           </span>
                                         )}
                                         {gtr.garisBirama === 'ulang_tutup' && (
-                                          <span className="absolute -right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#0F172A] dark:text-[#f1f5fb] bg-white dark:bg-[#091224] px-0.5 select-none">
-                                            :|
+                                          <span
+                                            className="absolute -right-2.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0F172A] dark:text-[#f1f5fb] select-none flex items-center leading-none z-10 bg-white/95 dark:bg-[#091224]/95 px-0.5 py-1 rounded shadow-xs"
+                                            title="Tanda pengulangan tutup (:||)"
+                                          >
+                                            <span className="flex flex-col text-[8px] leading-[8px] font-black mr-1">
+                                              <span>•</span>
+                                              <span>•</span>
+                                            </span>
+                                            <span className="border-l-[2.5px] border-r-[1.5px] border-current h-6 inline-block" />
                                           </span>
                                         )}
                                         {(!readOnly ||

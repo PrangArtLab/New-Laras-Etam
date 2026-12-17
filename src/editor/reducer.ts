@@ -1184,10 +1184,47 @@ export function editorReducer(
       const nextScore = cloneScore(state.score);
       const cell = getCellAtMut(nextScore, state.activeCell);
       if (!cell) return state;
-      const isStructural = ['ULANG-BUKA', 'ULANG-TUTUP', 'MENUJU', 'ALT', 'F'].includes(action.kode);
+
+      // 1. Tanda Pengulangan Buka ([) atau Tutup (])
+      if (action.kode === 'ULANG-BUKA' || action.kode === 'ULANG-TUTUP') {
+        const ins =
+          nextScore.bagian[state.activeCell.bagianIdx]?.instrumen[
+            state.activeCell.instrumenIdx
+          ];
+        const gtr = ins?.gatra[state.activeCell.gatraIdx];
+        if (gtr) {
+          const targetGaris = action.kode === 'ULANG-BUKA' ? 'ulang_buka' : 'ulang_tutup';
+          gtr.garisBirama = gtr.garisBirama === targetGaris ? 'tunggal' : targetGaris;
+        }
+        const existing = cell.lapisan[state.activeLayer];
+        if (existing) {
+          existing.symbolOverlay =
+            existing.symbolOverlay === action.kode ? undefined : action.kode;
+        } else {
+          cell.lapisan[state.activeLayer] = { tipe: 'sela', symbolOverlay: action.kode };
+        }
+        return pushHistory(
+          state,
+          nextScore,
+          `Tanda pengulangan ${action.kode === 'ULANG-BUKA' ? 'buka' : 'tutup'}`,
+          state.activeCell,
+          {
+            selectionAnchor: null,
+            explicitSelection: [],
+            pendingSequence: null,
+            pendingModifiers: [],
+            pendingPlesedan: null,
+            waitingKempyung: false,
+          }
+        );
+      }
+
+      // 2. Seluruh simbol penanda lainnya (Wiwitan, Andhegan, Suwuk, Menuju, Alternatif, Geter, dll.)
       const existing = cell.lapisan[state.activeLayer];
-      if (existing && !isStructural) {
-        existing.symbolOverlay = existing.symbolOverlay === action.kode ? undefined : action.kode;
+      if (existing) {
+        // Sifatnya menimpa notasi (tidak menghapus nada, tidak menggeser grid)
+        existing.symbolOverlay =
+          existing.symbolOverlay === action.kode ? undefined : action.kode;
         return pushHistory(
           state,
           nextScore,
@@ -1203,13 +1240,12 @@ export function editorReducer(
           }
         );
       } else {
-        cell.lapisan[state.activeLayer] = { tipe: 'penanda', kode: action.kode };
-        const nextActive = getNextCellAddress(nextScore, state.activeCell, true);
+        cell.lapisan[state.activeLayer] = { tipe: 'sela', symbolOverlay: action.kode };
         return pushHistory(
           state,
           nextScore,
           `Tulis penanda ${action.kode}`,
-          nextActive,
+          state.activeCell,
           {
             selectionAnchor: null,
             explicitSelection: [],
@@ -1226,7 +1262,13 @@ export function editorReducer(
       const nextScore = cloneScore(state.score);
       const cell = getCellAtMut(nextScore, state.activeCell);
       if (!cell) return state;
-      cell.lapisan[state.activeLayer] = { tipe: 'kendhang', kode: action.kode };
+      cell.lapisan[state.activeLayer] = {
+        tipe: 'kendhang',
+        kode: action.kode,
+        ...(state.pendingModifiers.length > 0
+          ? { mod: [...state.pendingModifiers] }
+          : {}),
+      };
       const nextActive = getNextCellAddress(nextScore, state.activeCell, true);
       return pushHistory(
         state,

@@ -92,7 +92,18 @@ export function tokenToKridhamardawaRaw(token: Token | null | undefined): string
     return mapModToKridhamardawaChar(token.kode ?? '');
   }
   if (token.tipe === 'kendhang') {
-    return getKendhangFontChar(token.kode ?? '');
+    const rawMods = token.mod ?? [];
+    const kolotomikCodes = new Set(['G', 'S0', 'S9', 'SG', 'N', 'P', '=', '-', 'SJ', 'KM', 'KD']);
+    const kolPrefix = rawMods
+      .filter((m) => kolotomikCodes.has(m))
+      .map(mapModToKridhamardawaChar)
+      .join('');
+    const durVokalPrefix = rawMods
+      .filter((m) => !kolotomikCodes.has(m))
+      .map(mapModToKridhamardawaChar)
+      .join('');
+    const kChar = getKendhangFontChar(token.kode ?? '');
+    return `${kolPrefix}${durVokalPrefix}${kChar}`;
   }
   if (token.tipe === 'kustom') {
     return token.kode ?? '*';
@@ -143,7 +154,7 @@ export function tokenToAngkaText(token: Token | null | undefined): string {
     return kode;
   }
   if (token.tipe === 'kendhang') {
-    return token.kode ?? '•';
+    return getKendhangFontChar(token.kode ?? '');
   }
   if (token.tipe === 'kustom') {
     return token.kode ?? '◆';
