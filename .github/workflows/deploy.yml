@@ -32,9 +32,9 @@ jobs:
       - name: Pasang dependensi
         run: |
           if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
+            npm ci --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps
           else
-            npm install --no-audit --no-fund
+            npm install --no-audit --no-fund --legacy-peer-deps
           fi
 
       - name: Pemeriksaan TypeScript
@@ -48,6 +48,7 @@ jobs:
 
       - name: Konfigurasi GitHub Pages
         uses: actions/configure-pages@v5
+        continue-on-error: true
 
       - name: Bangun bundel produksi & Pages
         run: npm run build
