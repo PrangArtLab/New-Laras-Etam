@@ -1184,26 +1184,42 @@ export function editorReducer(
       const nextScore = cloneScore(state.score);
       const cell = getCellAtMut(nextScore, state.activeCell);
       if (!cell) return state;
+      const isStructural = ['ULANG-BUKA', 'ULANG-TUTUP', 'MENUJU', 'ALT', 'F'].includes(action.kode);
       const existing = cell.lapisan[state.activeLayer];
-      if (existing) {
+      if (existing && !isStructural) {
         existing.symbolOverlay = existing.symbolOverlay === action.kode ? undefined : action.kode;
+        return pushHistory(
+          state,
+          nextScore,
+          `Tulis penanda ${action.kode}`,
+          state.activeCell,
+          {
+            selectionAnchor: null,
+            explicitSelection: [],
+            pendingSequence: null,
+            pendingModifiers: [],
+            pendingPlesedan: null,
+            waitingKempyung: false,
+          }
+        );
       } else {
-        cell.lapisan[state.activeLayer] = { tipe: 'sela', symbolOverlay: action.kode };
+        cell.lapisan[state.activeLayer] = { tipe: 'penanda', kode: action.kode };
+        const nextActive = getNextCellAddress(nextScore, state.activeCell, true);
+        return pushHistory(
+          state,
+          nextScore,
+          `Tulis penanda ${action.kode}`,
+          nextActive,
+          {
+            selectionAnchor: null,
+            explicitSelection: [],
+            pendingSequence: null,
+            pendingModifiers: [],
+            pendingPlesedan: null,
+            waitingKempyung: false,
+          }
+        );
       }
-      return pushHistory(
-        state,
-        nextScore,
-        `Tulis penanda ${action.kode}`,
-        state.activeCell,
-        {
-          selectionAnchor: null,
-          explicitSelection: [],
-          pendingSequence: null,
-          pendingModifiers: [],
-          pendingPlesedan: null,
-          waitingKempyung: false,
-        }
-      );
     }
 
     case 'INSERT_KENDHANG': {

@@ -1,6 +1,12 @@
 import { getApps, initializeApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth } from 'firebase/auth';
-import { doc, Firestore, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  Firestore,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 let cachedApp: FirebaseApp | null = null;
@@ -63,15 +69,29 @@ export function getFirebaseFirestoreSafe(): Firestore | null {
   if (!app) return null;
   try {
     const dbId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId;
-    cachedDb = dbId ? getFirestore(app, dbId) : getFirestore(app);
+    try {
+      cachedDb = dbId
+        ? initializeFirestore(app, { experimentalAutoDetectLongPolling: true }, dbId)
+        : initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+    } catch {
+      cachedDb = dbId ? getFirestore(app, dbId) : getFirestore(app);
+    }
     return cachedDb;
   } catch {
     return null;
   }
 }
 
-export async function validateFirestoreConnection(): Promise<void> {
+export async function testConnection(): Promise<void> {
   if (connectionValidated) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    const handleOnline = () => {
+      window.removeEventListener('online', handleOnline);
+      void testConnection();
+    };
+    window.addEventListener('online', handleOnline);
+    return;
+  }
   connectionValidated = true;
   const db = getFirebaseFirestoreSafe();
   if (!db) return;
@@ -79,7 +99,9 @@ export async function validateFirestoreConnection(): Promise<void> {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Silakan periksa konfigurasi atau koneksi Firebase Anda.');
+      console.error('Please check your Firebase configuration.');
     }
   }
 }
+
+export const validateFirestoreConnection = testConnection;
