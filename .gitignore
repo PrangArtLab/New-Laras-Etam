@@ -1,0 +1,20 @@
+# Dependencies & Build Artifacts
+node_modules/
+dist/
+.tmp-offline-dist/
+public/laras-etam-offline.html
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Temporary & Tool Artifacts
+DRAFT_firestore.rules
+coverage/
+*.tsbuildinfo
+
+# OS / Editor
+.DS_Store
+Thumbs.db
